@@ -1,0 +1,20 @@
+name: AIVC_DIPG
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.9
+  - pip
+  - numpy
+  - pandas
+  - scipy
+  - scikit-learn
+  - matplotlib
+  - anndata
+  - scanpy
+  - pytorch=2.1.*
+  - pytorch-cuda=12.1
+  - pip:
+      - scgpt

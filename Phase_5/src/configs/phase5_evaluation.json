@@ -1,0 +1,39 @@
+{
+  "common": {
+    "seed": 139,
+    "device": "cuda",
+    "pretrained_checkpoint_dir": "Phase_1/artifacts/checkpoints/blood",
+    "phase3_checkpoint": "Phase_3/artifacts/output/20260416_204941/model/best_model.pt",
+    "phase3_config_path": "Phase_3/src/configs/phase3_scgpt_perturb.json",
+    "phase3_data_h5ad": "Phase_3/artifacts/data/GSE200201_called_cells.h5ad",
+    "phase3_eval_dir": "Phase_3/artifacts/eval",
+    "phase4_checkpoint": "Phase_4/artifacts/output/20260417_133037/model/best_model.pt",
+    "phase4_tissue_h5ad": "Phase_4/artifacts/data/GSE116256_tissue.annotated.h5ad",
+    "phase4_external_h5ad": "Phase_4/artifacts/data/GSE130756_external.annotated.h5ad",
+    "phase4_selected_genes_json": "Phase_4/artifacts/output/20260417_133037/result/selected_genes.json",
+    "phase4_eval_dir": "Phase_4/artifacts/eval",
+    "output_dir": "Phase_5/artifacts",
+    "top_perturbations": 20,
+    "min_patient_cells": 200,
+    "min_patient_state_cells": 100,
+    "retention_batch_size": 8,
+    "tissue_batch_size": 16,
+    "heterogeneity_gene_limit": 512,
+    "plot_log_metrics": true,
+    "heatmap_clip_quantile": 0.95,
+    "max_top_heatmap_rows": 20,
+    "max_top_heatmap_cols": 20
+  },
+  "test_mode": {
+    "max_patients": 8,
+    "top_perturbations": 5,
+    "min_patient_cells": 100,
+    "min_patient_state_cells": 50
+  },
+  "real_mode": {
+    "max_patients": null,
+    "top_perturbations": 20,
+    "min_patient_cells": 200,
+    "min_patient_state_cells": 100
+  }
+}

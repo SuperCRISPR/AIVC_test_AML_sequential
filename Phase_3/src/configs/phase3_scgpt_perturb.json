@@ -1,0 +1,51 @@
+{
+  "common": {
+    "seed": 139,
+    "device": "cuda",
+    "checkpoint_dir": "Phase_1/artifacts/checkpoints/blood",
+    "vocab_path": "Phase_1/artifacts/checkpoints/blood/vocab.json",
+    "input_h5ad": "Phase_3/artifacts/data/GSE200201_called_cells.h5ad",
+    "output_dir": "Phase_3/artifacts/output",
+    "checkpoint_interval": 10,
+    "gene_col": "gene_name",
+    "output_subdir": "phase3_scgpt_perturb",
+    "split_ratio_train": 0.8,
+    "split_ratio_validation": 0.1,
+    "split_ratio_test": 0.1,
+    "optimizer": "adamw",
+    "learning_rate": 0.0001,
+    "weight_decay": 0.01,
+    "scheduler": "cosine",
+    "amp": true,
+    "gradient_accumulation_steps": 1,
+    "early_stopping_patience": 20,
+    "max_seq_len": 2048,
+    "min_cells_per_perturbation": 10,
+    "min_genes_per_cell": 50,
+    "min_cells_per_gene": 20,
+    "allow_no_explicit_controls": true,
+    "metrics": [
+      "mse",
+      "mae",
+      "pearson_mean_expression",
+      "pearson_delta_vs_ctrl",
+      "topk_delta_overlap"
+    ],
+    "num_workers": 0,
+    "save_every_epoch": true
+  },
+  "test_mode": {
+    "epochs": 50,
+    "batch_size": 8,
+    "max_train_cells": 512,
+    "max_val_cells": 256,
+    "max_test_cells": 256
+  },
+  "real_mode": {
+    "epochs": 200,
+    "batch_size": 32,
+    "max_train_cells": null,
+    "max_val_cells": null,
+    "max_test_cells": null
+  }
+}

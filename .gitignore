@@ -1,0 +1,41 @@
+# =========================
+# AIVC_DIPG: Git Ignore
+# =========================
+
+# Core generated outputs and downloaded/processed datasets
+Phase_*/artifacts/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Notebook/cache/temp
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+
+# Local env/editor/system
+.DS_Store
+.env
+.venv/
+venv/
+
+# Agent/runtime local metadata
+.codex
+.codex/
+
+# Large binary/data artifacts (defensive; even outside artifacts)
+*.h5ad
+*.pt
+*.pth
+*.npy
+*.npz
+*.tar
+*.tar.gz
+*.gz
+*.zip
+*.xz
+*.7z
+

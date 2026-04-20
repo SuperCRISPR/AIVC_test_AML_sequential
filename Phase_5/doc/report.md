@@ -1,0 +1,211 @@
+# Phase 5 Report
+
+## Summary
+- Tasks completed:
+  - Implemented the Phase 5 source scaffold for cross-stage evaluation, top-20 perturbation-retention analysis, clustering, and plotting.
+  - Validated and reused the completed Phase 4 tissue and perturbation evaluation outputs instead of recomputing the same large model passes unnecessarily.
+  - Generated Phase 5 cross-stage tissue metrics, cross-stage retention metrics, top-20 perturbation summaries, and Phase 5 comparison figures.
+- Milestones reached:
+  - Phase 5 successfully established a cleaner evaluation layer above Phases 3 and 4.
+  - Phase 5 successfully re-expressed the cross-stage performance gap on a log scale so Phase 1 no longer visually dominates the plots.
+  - Phase 5 successfully identified the strongest retained top perturbation targets that remain comparable between Phase 3 and Phase 4.
+
+## Implemented Files
+- `Phase_5/src/configs/phase5_evaluation.json`
+- `Phase_5/src/phase5_common.py`
+- `Phase_5/src/discover_phase5_inputs.py`
+- `Phase_5/src/evaluate_cross_stage_models.py`
+- `Phase_5/src/evaluate_perturbation_retention.py`
+- `Phase_5/src/analyze_response_heterogeneity.py`
+- `Phase_5/src/cluster_response_patterns.py`
+- `Phase_5/src/plot_phase5_results.py`
+- `Phase_5/src/run_phase5.py`
+- `Phase_5/src/sampling_perturb_check.py`
+
+## Produced Artifacts
+- Reports:
+  - `Phase_5/artifacts/reports/artifact_manifest.json`
+  - `Phase_5/artifacts/reports/cross_stage_tissue_summary.json`
+  - `Phase_5/artifacts/reports/cross_stage_retention_summary.json`
+- Metrics:
+  - `Phase_5/artifacts/metrics/cross_stage_tissue_metrics.csv`
+  - `Phase_5/artifacts/metrics/cross_stage_retention_metrics.csv`
+- Tables:
+  - `Phase_5/artifacts/tables/cross_stage_patient_metrics.csv`
+  - `Phase_5/artifacts/tables/cross_stage_perturbation_metrics.csv`
+  - `Phase_5/artifacts/tables/top20_selected_perturbations.csv`
+  - `Phase_5/artifacts/tables/top20_perturbation_metrics.csv`
+  - `Phase_5/artifacts/tables/top20_retention_delta.csv`
+  - `Phase_5/artifacts/tables/cluster_summary.json`
+- Figures:
+  - `Phase_5/artifacts/figures/cross_stage_tissue_log10_mse.png`
+  - `Phase_5/artifacts/figures/cross_stage_tissue_log10_mae.png`
+  - `Phase_5/artifacts/figures/cross_stage_tissue_pearson_mean_expression.png`
+  - `Phase_5/artifacts/figures/cross_stage_retention_log10_mse.png`
+  - `Phase_5/artifacts/figures/cross_stage_retention_log10_mae.png`
+  - `Phase_5/artifacts/figures/cross_stage_retention_pearson_mean_expression.png`
+  - `Phase_5/artifacts/figures/top20_retention_delta_heatmap.png`
+  - `Phase_5/artifacts/figures/pairwise_distance_category_boxplot.png`
+  - `Phase_5/artifacts/figures/phase3_perturb_finetuned_patient_response_norm_heatmap.png`
+  - `Phase_5/artifacts/figures/phase3_perturb_finetuned_patient_state_response_norm_heatmap.png`
+  - `Phase_5/artifacts/figures/phase3_perturb_finetuned_patient_response_pca.png`
+  - `Phase_5/artifacts/figures/phase3_perturb_finetuned_patient_state_response_pca.png`
+  - `Phase_5/artifacts/figures/phase4_tissue_adapted_patient_response_norm_heatmap.png`
+  - `Phase_5/artifacts/figures/phase4_tissue_adapted_patient_state_response_norm_heatmap.png`
+  - `Phase_5/artifacts/figures/phase4_tissue_adapted_patient_response_pca.png`
+  - `Phase_5/artifacts/figures/phase4_tissue_adapted_patient_state_response_pca.png`
+
+## Cross-Stage Tissue Evaluation
+- From `Phase_5/artifacts/metrics/cross_stage_tissue_metrics.csv`:
+  - `phase1_frozen`: `mse = 48.431461`, `mae = 1.579548`, `pearson_mean_expression = -0.993364`, `log10_mse = 1.685128`
+  - `phase3_perturb_finetuned`: `mse = 1.349336e-06`, `mae = 0.001161`, `pearson_mean_expression = 0.999999999854`, `log10_mse = -5.869880`
+  - `phase4_tissue_adapted`: `mse = 1.296985e-06`, `mae = 0.000574`, `pearson_mean_expression = 0.999999999985`, `log10_mse = -5.887065`
+- Interpretation:
+  - Phase 4 remains the best model on the tissue task.
+  - Phase 3 is already extremely strong on tissue reconstruction, but Phase 4 still gives a measurable incremental gain.
+  - The log-scale figures make the Phase 3 versus Phase 4 difference readable without losing the large separation from Phase 1.
+
+## Cross-Stage Perturbation Retention Evaluation
+- From `Phase_5/artifacts/metrics/cross_stage_retention_metrics.csv`:
+  - `phase1_frozen`: `mse = 921.794312`, `mae = 9.315512`, `pearson_mean_expression = -0.991408`, `log10_mse = 2.964634`
+  - `phase3_perturb_finetuned`: `mse = 1.308881e-06`, `mae = 0.001141`, `pearson_mean_expression = 0.999999999976`, `log10_mse = -5.883100`
+  - `phase4_tissue_adapted`: `mse = 2.566794e-05`, `mae = 0.001402`, `pearson_mean_expression = 0.999999999990`, `log10_mse = -4.590609`
+- Interpretation:
+  - Phase 4 still strongly outperforms the frozen Phase 1 model on the perturbation task.
+  - Phase 4 is clearly worse than the Phase 3 checkpoint on perturbation retention.
+  - The difference between Phase 3 and Phase 4 is much easier to interpret on the Phase 5 log-scale retention plots than it was on the original linear Phase 4 figures.
+
+## Top-20 Perturbation Evaluation
+- The requested top-20 single-gene perturbation targets were selected by dataset frequency:
+  - `DPF3`, `BCL7A`, `SMARCA2`, `BCL7B`, `SMARCD3`, `SMARCC2`, `SMARCC1`, `SS18`, `SMARCE1`, `SS18L`, `PBRM1`, `BCL7C`, `GLTSCR1`, `SMARCD1`, `BRD9`, `BRD7`, `ACTL6B`, `SMARCD2`, `DPF2`, `PHF10`
+- Current limitation:
+  - In the final merged Phase 3 versus Phase 4 single-gene retention comparison, only `2` of those targets are represented:
+    - `BCL7C`
+    - `SMARCA2`
+  - This means the final top-20 heatmap is currently a narrowed summary rather than a complete 20-target retention panel.
+- Quantitative result for the available targets:
+  - `BCL7C`:
+    - Phase 4 `mse` is approximately `17.59x` Phase 3.
+    - Phase 4 `mae` is approximately `1.19x` Phase 3.
+  - `SMARCA2`:
+    - Phase 4 `mse` is approximately `17.42x` Phase 3.
+    - Phase 4 `mae` is approximately `1.19x` Phase 3.
+- Interpretation:
+  - For the top retained single-gene perturbations that are actually comparable in the current held-out tables, Phase 4 shows clear error inflation relative to Phase 3.
+  - This supports the broader Phase 4 conclusion that tissue adaptation introduced measurable perturbation forgetting.
+
+## Phase 5 Figure Interpretation
+- `cross_stage_tissue_log10_mse.png` and `cross_stage_tissue_log10_mae.png`:
+  - show the expected ordering `Phase 4 < Phase 3 << Phase 1`
+  - make the small Phase 4 gain visible
+- `cross_stage_retention_log10_mse.png` and `cross_stage_retention_log10_mae.png`:
+  - show the expected ordering `Phase 3 < Phase 4 << Phase 1`
+  - make the Phase 4 forgetting signal visible
+- `top20_retention_delta_heatmap.png`:
+  - highlights that the retained top single-gene perturbation targets both worsen in Phase 4 mainly through error metrics rather than through a complete collapse of correlation-style metrics
+
+## Heterogeneity and Clustering Results
+- Executed outputs:
+  - `Phase_5/artifacts/tables/patient_response_norms.csv`
+  - `Phase_5/artifacts/tables/patient_state_response_norms.csv`
+  - `Phase_5/artifacts/tables/patient_state_pairwise_distances.csv`
+  - `Phase_5/artifacts/tables/pairwise_distance_category_summary.csv`
+  - `Phase_5/artifacts/tables/patient_response_norm_matrix.csv`
+  - `Phase_5/artifacts/tables/patient_state_response_norm_matrix.csv`
+  - `Phase_5/artifacts/tables/patient_response_pca.csv`
+  - `Phase_5/artifacts/tables/patient_state_response_pca.csv`
+  - `Phase_5/artifacts/tables/cluster_summary.json`
+- Matrix and PCA sizes:
+  - `phase3_perturb_finetuned` patient response norm matrix: `21 x 18`
+  - `phase4_tissue_adapted` patient response norm matrix: `21 x 18`
+  - `phase3_perturb_finetuned` patient-state response norm matrix: `26 x 18`
+  - `phase4_tissue_adapted` patient-state response norm matrix: `26 x 18`
+  - `phase3_perturb_finetuned` patient-response PCA rows: `378`
+  - `phase4_tissue_adapted` patient-response PCA rows: `378`
+  - `phase3_perturb_finetuned` patient-state-response PCA rows: `468`
+  - `phase4_tissue_adapted` patient-state-response PCA rows: `468`
+- PCA plot semantics:
+  - In `phase3_perturb_finetuned_patient_response_pca.png` and `phase4_tissue_adapted_patient_response_pca.png`:
+    - color encodes `patient_id`
+    - marker shape encodes `perturbation_gene`
+  - In `phase3_perturb_finetuned_patient_state_response_pca.png` and `phase4_tissue_adapted_patient_state_response_pca.png`:
+    - color encodes `patient_id`
+    - marker shape encodes `analysis_state`
+- Heatmap semantics:
+  - `phase3_perturb_finetuned_patient_response_norm_heatmap.png` and `phase4_tissue_adapted_patient_response_norm_heatmap.png`:
+    - rows represent patients only
+    - columns represent the perturbation target genes in the retained top-target panel
+    - each value is the mean predicted perturbation-response norm for that patient and target
+  - `phase3_perturb_finetuned_patient_state_response_norm_heatmap.png` and `phase4_tissue_adapted_patient_state_response_norm_heatmap.png`:
+    - rows represent `patient_id|analysis_state`
+    - columns represent the perturbation target genes
+    - each value is the mean predicted perturbation-response norm for that patient-state group and target
+  - Example:
+    - `AML1012|unknown` means patient `AML1012`, analysis state `unknown`
+    - the string before `|` is the patient identifier
+    - the string after `|` is the coarse cell-state label
+  - Both heatmap types are now hierarchically clustered and reordered along rows and columns before plotting.
+- Difference between the two PCA families:
+  - Patient PCA:
+    - each point is one `patient_id` under one perturbation target
+    - this view asks how much patients differ overall in predicted response patterns
+  - Patient-state PCA:
+    - each point is one `patient_id|analysis_state` under one perturbation target
+    - this view asks how much different cell states inside and across patients differ in predicted response patterns
+- Patient-level response-strength summary:
+  - The largest mean predicted perturbation-response norms were observed for:
+    - `MUTZ3`
+    - `AML997`
+    - `AML475`
+  - This suggests meaningful patient-to-patient heterogeneity in how strongly the model expects expression states to move under the analyzed perturbation panel.
+- Cell-state-level response-strength summary:
+  - Mean response strength by analysis state followed:
+    - `proliferative_like` highest
+    - `malignant_other` second
+    - `normal_like` and `unknown` lower
+  - This suggests that proliferative malignant-like states may be more perturbation-responsive than normal-like or unresolved states under the current model.
+- Distance-category summary:
+  - `phase3_perturb_finetuned`:
+    - `same_patient_diff_state`: mean Euclidean distance `3.57e-07`
+    - `diff_patient_diff_state`: mean Euclidean distance `4.96e-07`
+    - `diff_patient_same_state`: mean Euclidean distance `3.48e-07`
+  - `phase4_tissue_adapted`:
+    - `same_patient_diff_state`: mean Euclidean distance `1.48e-07`
+    - `diff_patient_diff_state`: mean Euclidean distance `1.80e-07`
+    - `diff_patient_same_state`: mean Euclidean distance `1.29e-07`
+- Interpretation:
+  - In both Phase 3 and Phase 4, `diff_patient_same_state` is the smallest category.
+  - In both Phase 3 and Phase 4, `same_patient_diff_state` is larger than `diff_patient_same_state`.
+  - In the current public AML panel, cell-state differences therefore appear at least as important as, and often stronger than, patient identity when comparing perturbation-response divergence.
+  - `diff_patient_diff_state` is the largest or near-largest category, which is consistent with both patient and state contributing to heterogeneity when they change together.
+  - The `pairwise_distance_category_boxplot.png` visualization now shows these categories with `hue=model`, so Phase 3 and Phase 4 can be compared directly.
+- Heatmap interpretation:
+  - `patient_response_norm_heatmap.png` shows strong patient-to-patient variation, with `MUTZ3` and `AML997` standing out as higher-response rows across many perturbations.
+  - `patient_state_response_norm_heatmap.png` shows that proliferative and malignant-like subgroups often have stronger response norms than corresponding unknown or normal-like groups.
+- PCA interpretation:
+  - The patient-level PCA plots show that several patient groups separate from the central cloud, especially the strongest-response groups.
+  - The patient-state PCA plots suggest additional substructure by state within patients, which is consistent with the distance-based summary.
+- Important caveat:
+  - This branch uses in silico perturbation-response predictions on patient tissue groups, not directly observed perturb-seq measurements from those same patients.
+  - Therefore the results support a model-based hypothesis about heterogeneity, not a fully validated biological claim.
+
+## Overall Assessment
+- Phase 5 succeeded on its core evaluation objective:
+  - it now provides a clearer and more interpretable cross-stage comparison layer than Phase 4 alone
+  - it confirms the key tradeoff in the current pipeline:
+    - Phase 4 improves tissue-task performance
+    - Phase 4 degrades perturbation retention relative to Phase 3
+- Phase 5 partially succeeded on its biological interpretation objective:
+  - top-target perturbation forgetting is now more explicit
+  - patient/state response heterogeneity is now quantitatively summarized and visualized for both Phase 3 and Phase 4
+- Final judgment:
+  - Phase 5 successfully strengthens the evidence that the project has a real tissue-versus-retention tradeoff.
+  - Phase 5 now also provides initial evidence that cell-state differences can exceed patient-identity differences in the current perturbation-response panel, and that this ordering is visible in both Phase 3 and Phase 4.
+  - The next high-value step should be validating this heterogeneity conclusion more rigorously rather than adding another new training phase immediately.
+
+## Pending Issues
+- The new `sampling_perturb_check.py` feature was implemented and syntax-validated, but the full `5000 cells x 20 perturbations x 100 response genes` execution was not run in this turn because it is a heavy serial inference job that should be executed manually in `AIVC_DIPG`.
+- The top-20 perturbation request is only partially realized in the final retained single-gene comparison because only two of the selected high-frequency targets remain directly comparable in the current held-out tables.
+- Cell-state and malignancy labels in `GSE116256` remain coarse and may need refinement before robust patient/state biological interpretation is possible.
+- The current heterogeneity branch still excludes Phase 1 because the immediate comparison target was the Phase 3 versus Phase 4 transition; extending the same patient/state response analysis to Phase 1 remains future work.
+- Mechanistic subgroup interpretation still needs a stronger enrichment or pathway-analysis layer before strong claims about disease mechanisms are justified.

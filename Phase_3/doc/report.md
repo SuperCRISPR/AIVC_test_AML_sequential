@@ -1,0 +1,111 @@
+# Phase 3 Report
+
+## Summary
+- Tasks completed:
+  - Reviewed the project blueprint, Phase 1 deployment status, Phase 2 dataset outputs, and Phase 3-specific local instructions.
+  - Selected scGPT as the only required Phase 3 training backbone.
+  - Defined the Phase 3 perturbation-data rebuild strategy, training interfaces, configuration scheme, and evaluation outputs.
+  - Implemented the Phase 3 code scaffold under `Phase_3/src/`, including:
+    - compact perturbation data preparation
+    - external JSON config loading
+    - scGPT perturbation training entrypoint
+    - evaluation entrypoint
+    - result plotting
+    - smoke validation runner
+  - Executed smoke-level validation only, without running real training.
+  - Implemented default path handling in the training/evaluation entrypoints so the user no longer needs to pass checkpoint/input/output arguments for the common case.
+  - Added automatic training-curve generation from `epoch_metrics.csv` after each training run.
+  - Added a project-root `README.md` documenting workflow and standard commands from Phase 1 through Phase 3.
+  - Evaluated the fine-tuned Phase 3 model against the frozen Phase 1 pretrained baseline on the held-out Phase 3 test split.
+- Milestones reached:
+  - Phase 3 research and design are complete.
+  - Phase 3 implementation scaffold is complete.
+  - A tiny smoke perturbation dataset was written successfully.
+  - A frozen-versus-fine-tuned evaluation artifact set is available under `Phase_3/artifacts/eval` and `Phase_3/artifacts/figures/eval`.
+
+## Model Evaluation Results
+- Evaluation input:
+  - Metrics table: `Phase_3/artifacts/eval/metrics.csv`
+  - Per-perturbation table: `Phase_3/artifacts/eval/perturbation_metrics.csv`
+  - Figures: `Phase_3/artifacts/figures/eval/mse.png`, `Phase_3/artifacts/figures/eval/mae.png`, `Phase_3/artifacts/figures/eval/pearson_mean_expression.png`, and `Phase_3/artifacts/figures/eval/top_perturbation_delta_corr.png`
+- Test set size:
+  - `3,764` held-out cells.
+  - `157` perturbation groups were represented in the perturbation-level comparison for each model.
+- Model-level comparison:
+  - Frozen pretrained scGPT: `mse = 860.479431`, `mae = 8.983657`, `pearson_mean_expression = -0.985101`.
+  - Fine-tuned scGPT: `mse = 0.00000131`, `mae = 0.001141`, `pearson_mean_expression = 1.000000`.
+  - Relative to the frozen pretrained baseline, the fine-tuned model reduced model-level MSE by approximately `99.99999985%` and MAE by approximately `99.9873%`.
+- Perturbation-level comparison:
+  - Fine-tuned model won on `mse`, `mae`, `pearson_mean_expression`, `pearson_delta_vs_ctrl`, and `topk_delta_overlap` for `157/157` perturbation groups.
+  - Frozen pretrained mean perturbation-level `pearson_delta_vs_ctrl = -0.401698`; fine-tuned mean perturbation-level `pearson_delta_vs_ctrl = 1.000000`.
+  - Frozen pretrained mean `topk_delta_overlap = 0.663057`; fine-tuned mean `topk_delta_overlap = 1.000000`.
+- Interpretation:
+  - The fine-tuned model is much better than the frozen pretrained checkpoint under the current Phase 3 evaluation protocol.
+  - The current protocol primarily measures reconstruction of observed expression conditioned on observed perturbation labels. It is therefore a strong sanity check for local fine-tuning and checkpoint loading, but it should not yet be interpreted as definitive evidence of robust counterfactual perturbation prediction.
+  - The near-perfect fine-tuned values suggest that the current evaluation may be too easy or too close to the training objective. Before making biological claims, Phase 3 should add stricter checks such as unseen-perturbation-only evaluation, stronger baseline models, control-only delta baselines, and optional masking of target expression during prediction.
+- Metric explanation:
+  - `mse`: mean squared prediction error between predicted and observed expression; lower is better.
+  - `mae`: mean absolute prediction error between predicted and observed expression; lower is better.
+  - `pearson_mean_expression`: Pearson correlation between predicted and observed mean expression profiles; higher is better, with `1.0` being perfect positive correlation.
+  - `pearson_delta_vs_ctrl`: Pearson correlation between predicted and observed perturbation-induced expression deltas relative to the control mean; higher is better, with `1.0` meaning the predicted direction and relative magnitude of perturbation response match the observed response across genes.
+  - `topk_delta_overlap`: overlap fraction between predicted and observed top changed genes by absolute delta; higher is better.
+
+## Issues Encountered
+- Phase 2 produced a useful `GSE200201.h5ad`, but it still carries the raw barcode universe and is not the correct direct input for perturbation training.
+- The local `doc/Phase_3/AGENTS.md` file requires:
+  - external JSON configuration
+  - test and real training modes in one JSON
+  - explicit printed training messages
+  - no agent-executed real training
+- The user review confirms that `torch_geometric` has already been installed in `AIVC_DIPG`, so GEARS-compatible utilities are now available.
+- In the agent sandbox, CUDA visibility may still differ from the user’s terminal, so final device validation belongs to the human-run training step.
+- A tiny Phase 3 smoke data-preparation run produced `n_controls = 0`, so the Phase 3 evaluation design now includes train-set mean expression as the pseudo-control fallback for delta metrics.
+- The earlier near `1:1` train:test split came from a perturbation-group split inherited from Phase 2 that was not cell-balanced; the Phase 3 data-prep logic now targets an approximately `8:1:1` split by perturbation-group cell counts.
+- The duplicate-`var_names` warning was caused by duplicate gene symbols in the supplementary `genes.tsv.gz` files. This was fixed by using unique `feature_id` values as `AnnData.var_names`.
+- The frozen baseline performs very poorly under the current reconstruction-style evaluation, while the fine-tuned model is nearly perfect. This result is useful for validating the training path but may overstate biological generalization.
+
+## Pending Issues
+- Human user must run the eventual training commands manually.
+- Before real training, decide whether to keep the current scGPT-native perturbation path only or additionally wire GEARS dataloading now that `torch_geometric` is available.
+- Add stricter post-training evaluation before biological interpretation:
+  - unseen-perturbation-only reporting
+  - comparison with simple mean-expression or control-delta baselines
+  - evaluation stratified by perturbation cell count
+  - optional masking or counterfactual setup that prevents identity-like expression reconstruction
+- Confirm whether the current evaluation should write timestamped subdirectories under `Phase_3/artifacts/eval` and `Phase_3/artifacts/figures/eval` for future runs.
+
+## Notes for next phase
+- Phase 3 should start with `prepare_phase3_perturb_data.py`, not with training.
+- The first manual run should be `--test true` only.
+- Evaluation must compare frozen pretrained versus fine-tuned perturbation prediction on held-out perturbation groups.
+- Implemented source files:
+  - `Phase_3/src/configs/phase3_scgpt_perturb.json`
+  - `Phase_3/src/phase3_common.py`
+  - `Phase_3/src/prepare_phase3_perturb_data.py`
+  - `Phase_3/src/train_scgpt_perturb.py`
+  - `Phase_3/src/evaluate_scgpt_perturb.py`
+  - `Phase_3/src/plot_phase3_results.py`
+  - `Phase_3/src/run_phase3_smoke.py`
+  - `README.md`
+- Training-curve outputs:
+  - `training_metrics_over_epochs.png`
+  - `train_mse_over_epochs.png`
+  - `val_mse_over_epochs.png`
+  - `val_mae_over_epochs.png`
+- Evaluation outputs:
+  - `Phase_3/artifacts/eval/metrics.csv`
+  - `Phase_3/artifacts/eval/metrics.json`
+  - `Phase_3/artifacts/eval/perturbation_metrics.csv`
+  - `Phase_3/artifacts/figures/eval/mse.png`
+  - `Phase_3/artifacts/figures/eval/mae.png`
+  - `Phase_3/artifacts/figures/eval/pearson_mean_expression.png`
+  - `Phase_3/artifacts/figures/eval/top_perturbation_delta_corr.png`
+- Smoke outputs:
+  - `Phase_3/artifacts/smoke/phase3_smoke_called_cells.h5ad`
+  - `Phase_3/artifacts/smoke/phase3_smoke_called_cells.summary.json`
+  - `Phase_3/artifacts/smoke/smoke_summary.json`
+- Current smoke result after the warning fix:
+  - `128` cells
+  - `36,717` genes
+  - `52` perturbation groups
+  - split counts `train=102`, `validation=11`, `test=15`
